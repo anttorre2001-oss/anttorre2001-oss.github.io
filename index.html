@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>DeadZone 100</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <script type="module" crossorigin src="./assets/index-D_LqMdf6.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-TaO36U9Q.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- World-Space Floating Layers -->
+  <div id="damage-numbers-layer"></div>
+  <div id="elite-hp-layer"></div>
+
+  <!-- TITLE SCREEN -->
+  <div id="screen-title" class="screen overlay-left">
+    <div class="title-panel">
+      <div class="badge badge-teal">TACTICAL HIGH-ANGLE 3D • V5 120HZ</div>
+      <h1 class="game-title">DEADZONE <span>100</span></h1>
+      <p id="title-stats" class="subtitle"></p>
+      <p id="title-endless-best" class="subtitle-accent"></p>
+      <div class="btn-stack">
+        <button id="btn-continue" class="btn btn-primary btn-lg">PLAY CAMPAIGN</button>
+        <div class="btn-row">
+          <button id="btn-levels" class="btn btn-secondary">LEVEL SELECT</button>
+          <button id="btn-endless" class="btn btn-accent">ENDLESS HORDE</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-customize" class="btn btn-secondary">SKINS &amp; GEAR</button>
+          <button id="btn-controls-title" class="btn btn-secondary">CONTROLS</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-settings-title" class="btn btn-secondary">SETTINGS</button>
+          <button id="btn-bot-title" class="btn btn-mod">PLAYTEST BOT</button>
+        </div>
+        <button id="btn-newrun" class="btn btn-ghost btn-sm">NEW CAMPAIGN RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="screen hidden">
+    <div id="damage-vignette"></div>
+    <div id="low-hp-tunnel"></div>
+    <div id="damage-indicator"></div>
+
+    <!-- Top Bar -->
+    <div class="hud-top">
+      <div class="hud-top-left">
+        <div class="hud-chip hud-sector">
+          <span id="hud-level" class="chip-teal">T-03 • LVL 1/100</span>
+          <span id="hud-arena" class="chip-sub">TRANSIT CONCOURSE</span>
+        </div>
+        <div class="hud-chip hud-score-chip">
+          <span id="hud-remaining" class="chip-red">HOSTILES: 0</span>
+          <span id="hud-money" class="chip-gold">$0</span>
+          <span id="fps-badge" class="fps-inline">120 FPS</span>
+        </div>
+        <div id="bot-badge" class="bot-badge hidden">AUTO PLAYTEST BOT ACTIVE</div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="obj-bar-wrap" class="obj-bar-wrap">
+          <div id="obj-bar-text" class="obj-bar-text">CLEAR SECTOR</div>
+          <div class="obj-bar-track"><div id="obj-bar-fill"></div></div>
+        </div>
+        <div id="boss-bar-wrap" class="boss-bar hidden">
+          <div id="boss-name" class="boss-name">BOSS</div>
+          <div class="boss-track"><div id="boss-hp-fill"></div></div>
+        </div>
+        <div id="combo-badge" class="combo-badge hidden">
+          <span id="combo-mult">2x</span>
+          <span id="combo-count">3 STREAK</span>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-stats-col">
+          <div class="hud-mini-actions">
+            <button id="btn-bot-hud" class="icon-btn icon-btn-sm" title="Toggle Playtest Bot">BOT</button>
+            <button id="btn-pause" class="icon-btn" aria-label="Pause">❚❚</button>
+          </div>
+          <canvas id="threat-radar" class="minimap-square" width="96" height="96"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stencil Sector Fly-In Banner -->
+    <div id="wave-banner" class="wave-banner hidden"></div>
+
+    <!-- World-Projected Crosshair + Diegetic Micro-Arcs -->
+    <div id="crosshair">
+      <svg class="xhair-svg" viewBox="0 0 60 60" width="60" height="60">
+        <circle id="xhair-reload-ring" cx="30" cy="30" r="22" fill="none" stroke="#facc15" stroke-width="2.5"
+          stroke-dasharray="138.2" stroke-dashoffset="138.2" transform="rotate(-90 30 30)" />
+        <path id="xhair-ammo-arc" d="M 13 43 A 22 22 0 0 1 13 17" fill="none" stroke="#22d3ee" stroke-width="2.4"
+          stroke-linecap="round" stroke-dasharray="36" stroke-dashoffset="0" />
+        <path id="xhair-roll-arc" d="M 47 17 A 22 22 0 0 1 47 43" fill="none" stroke="#2dd4bf" stroke-width="2.4"
+          stroke-linecap="round" stroke-dasharray="36" stroke-dashoffset="0" />
+      </svg>
+      <div class="ch-dot"></div>
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+    </div>
+    <div id="hitmarker" class="hidden"></div>
+    <div id="kill-skull" class="hidden">☠</div>
+    <div id="autofire-pill" class="autofire-pill on">AUTO-FIRE: ON • AA: LOW</div>
+
+    <!-- Full-Half Touch Zones -->
+    <div id="touch-joy-zone"></div>
+    <div id="touch-aim-zone"></div>
+
+    <!-- Floating Virtual Joystick Visual -->
+    <div id="touch-joystick">
+      <div id="joy-knob"></div>
+    </div>
+
+    <!-- Bottom Left: Segmented HP/SH Bars + Quick-Tap Weapon Bar -->
+    <div class="hud-bottom-left">
+      <div class="vital-row">
+        <span class="vital-lbl">HP</span>
+        <div class="vital-track"><div id="hp-fill"></div></div>
+        <span id="hp-text" class="vital-num">100/100</span>
+      </div>
+      <div class="vital-row">
+        <span class="vital-lbl">SH</span>
+        <div class="vital-track armor"><div id="armor-fill"></div></div>
+        <span id="armor-text" class="vital-num">0/0</span>
+      </div>
+      <div id="weapon-bar" class="weapon-bar"></div>
+    </div>
+
+    <!-- Bottom Right: Weapon Ammo Readout -->
+    <div class="hud-weapon-box">
+      <div id="hud-weapon" class="weapon-name">M9 Tactical</div>
+      <div id="hud-ammo" class="weapon-ammo">15 / ∞</div>
+    </div>
+
+    <!-- Individually Positionable Touch Action Buttons -->
+    <button id="btn-fire" class="touch-btn fire-btn">FIRE</button>
+    <button id="btn-ads" class="touch-btn ads-btn">ADS</button>
+    <button id="btn-roll" class="touch-btn roll-btn">ROLL</button>
+    <button id="btn-reload" class="touch-btn act-btn reload-btn">RLD</button>
+    <button id="btn-knife" class="touch-btn act-btn knife-btn">KNIFE</button>
+    <button id="btn-grenade" class="touch-btn util-btn grn-btn">GRN <span id="cnt-grenade">2</span></button>
+    <button id="btn-sentry" class="touch-btn util-btn snt-btn">SNT <span id="cnt-sentry">0</span></button>
+    <button id="btn-medkit" class="touch-btn util-btn med-btn">MED <span id="cnt-medkit">1</span></button>
+  </div>
+
+  <!-- PERK DRAFT MODAL (Every 5 Levels) -->
+  <div id="screen-perks" class="screen modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="badge badge-teal">MILESTONE BONUS • STACKING PERK</div>
+      <h2>CHOOSE A TACTICAL PERK</h2>
+      <div id="perk-cards" class="perk-grid"></div>
+    </div>
+  </div>
+
+  <!-- ARMORY SHOP (Split Layout: Character & Gun Stay Fully Visible!) -->
+  <div id="screen-shop" class="screen split-showcase-overlay hidden">
+    <div class="showcase-viewport-hint">LIVE 3D PREVIEW • TAP WEAPON TO INSPECT</div>
+    <div class="shop-drawer">
+      <div class="shop-header">
+        <div class="shop-header-top">
+          <h2 id="shop-title">ARMORY</h2>
+          <div id="shop-money" class="shop-money">$0</div>
+        </div>
+        <div class="shop-tabs">
+          <button id="tab-weapons" class="tab-btn active">WEAPONS</button>
+          <button id="tab-character" class="tab-btn">CHARACTER</button>
+          <button id="tab-supplies" class="tab-btn">SUPPLIES &amp; ARMOR</button>
+        </div>
+      </div>
+      <div id="shop-grid" class="shop-grid"></div>
+      <div class="shop-footer">
+        <button id="btn-next-level" class="btn btn-primary btn-lg">DEPLOY LEVEL 2 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT MODAL -->
+  <div id="screen-levels" class="screen modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2>CAMPAIGN SECTOR SELECT (1–100)</h2>
+        <button id="btn-levels-back" class="btn btn-secondary btn-sm">BACK</button>
+      </div>
+      <div id="levels-grid" class="levels-grid"></div>
+    </div>
+  </div>
+
+  <!-- CUSTOMIZATION & SKINS (Split Layout: Character + Held Gun Stay 100% Visible!) -->
+  <div id="screen-customize" class="screen split-showcase-overlay hidden">
+    <div class="showcase-viewport-hint">LIVE 3D PREVIEW • GUN &amp; OUTFIT SKINS</div>
+    <div class="shop-drawer">
+      <div class="shop-header">
+        <div class="shop-header-top">
+          <h2>SKINS &amp; SURVIVOR GEAR</h2>
+          <div id="cust-money" class="shop-money">$0</div>
+        </div>
+        <div class="shop-tabs">
+          <button id="ctab-gunskins" class="tab-btn active">GUN SKINS</button>
+          <button id="ctab-outfits" class="tab-btn">OUTFITS</button>
+          <button id="ctab-gear" class="tab-btn">HEAD &amp; STYLE</button>
+        </div>
+      </div>
+      <div id="cust-content" class="shop-grid"></div>
+      <div class="shop-footer">
+        <button id="btn-cust-back" class="btn btn-primary btn-lg">SAVE &amp; BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED CONTROLS GUIDE MODAL -->
+  <div id="screen-controls" class="screen modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2>CONTROLS GUIDE</h2>
+        <button id="btn-controls-back" class="btn btn-secondary btn-sm">BACK</button>
+      </div>
+      <div class="controls-grid">
+        <div class="ctrl-card">
+          <h3>TOUCHSCREEN (PHONE)</h3>
+          <ul class="ctrl-list">
+            <li><b>Left Half Drag:</b> Floating movement stick (360° strafe)</li>
+            <li><b>Right Half Drag:</b> Aim crosshair smoothly in-room</li>
+            <li><b>Hold FIRE + Drag:</b> Fire while tracking moving zombies</li>
+            <li><b>Auto-Fire:</b> Fires automatically when crosshair sits on target</li>
+            <li><b>ADS:</b> Precision zoom + boosted headshot accuracy</li>
+            <li><b>ROLL:</b> Invulnerable dodge-roll out of danger</li>
+            <li><b>Hold GRN:</b> Preview grenade arc; release to throw</li>
+            <li><b>SNT / MED / KNIFE / RLD:</b> Turret, heal, melee, reload</li>
+          </ul>
+        </div>
+        <div class="ctrl-card">
+          <h3>KEYBOARD &amp; MOUSE (BONUS)</h3>
+          <ul class="ctrl-list">
+            <li><b>WASD:</b> Move in world-aligned directions</li>
+            <li><b>Mouse Cursor:</b> Direct in-room aiming</li>
+            <li><b>Left-Click / Right-Click:</b> Fire / ADS Zoom</li>
+            <li><b>Space / R / F:</b> Dodge Roll / Reload / Combat Knife</li>
+            <li><b>Hold G / Q / E:</b> Grenade Arc / Sentry / Medkit</li>
+            <li><b>1–6:</b> Instant weapon switch</li>
+            <li><b>Esc / P:</b> Pause menu</li>
+          </ul>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button id="btn-controls-hud-editor" class="btn btn-accent">CUSTOMIZE TOUCH LAYOUT</button>
+        <button id="btn-controls-done" class="btn btn-primary">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="screen-settings" class="screen modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>SETTINGS</h2>
+      <div class="set-row">
+        <span>Auto-Fire (Crosshair on Target)</span>
+        <input id="set-autofire" type="checkbox" checked />
+      </div>
+      <div class="set-row">
+        <span>Aim Assist Strength</span>
+        <select id="set-aimassist">
+          <option value="off">Off (Manual)</option>
+          <option value="low" selected>Low (Subtle)</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <span>Haptic Feedback</span>
+        <input id="set-haptics" type="checkbox" checked />
+      </div>
+      <div class="set-row">
+        <span>Target Frame Rate (120Hz)</span>
+        <select id="set-fps">
+          <option value="30">30 FPS (Battery)</option>
+          <option value="60">60 FPS (Standard)</option>
+          <option value="120" selected>120 FPS (Ultra Smooth)</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <span>Graphics Quality</span>
+        <select id="set-quality">
+          <option value="low">Low (Max FPS)</option>
+          <option value="medium">Medium</option>
+          <option value="high">High (Soft Shadows)</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <span>Dynamic Quality Auto-Scaler</span>
+        <input id="set-autoscale" type="checkbox" checked />
+      </div>
+      <div class="set-row">
+        <span>Look Sensitivity (<b id="set-sens-val">100%</b>)</span>
+        <input id="set-sens" type="range" min="0.4" max="2.0" step="0.05" value="1.0" />
+      </div>
+      <div class="set-row">
+        <span>Sound Volume (<b id="set-vol-val">75%</b>)</span>
+        <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.75" />
+      </div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button id="btn-open-hud-editor" class="btn btn-accent">EDIT TOUCH LAYOUT</button>
+        <button id="btn-set-back" class="btn btn-primary">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE TOUCH HUD LAYOUT EDITOR -->
+  <div id="screen-hud-editor" class="screen hud-editor-backdrop hidden">
+    <div class="hud-editor-bar">
+      <span>DRAG BUTTONS TO REPOSITION</span>
+      <div class="hud-scale-wrap">
+        <label>SIZE <b id="hud-scale-val">100%</b></label>
+        <input id="hud-scale-slider" type="range" min="0.75" max="1.35" step="0.05" value="1.0" />
+      </div>
+      <button id="btn-hud-reset" class="btn btn-secondary btn-sm">RESET</button>
+      <button id="btn-hud-save" class="btn btn-primary btn-sm">SAVE</button>
+    </div>
+    <div id="hud-editor-stage" class="hud-editor-stage"></div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="screen-pause" class="screen modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <h2>PAUSED</h2>
+      <div class="btn-stack">
+        <button id="btn-resume" class="btn btn-primary btn-lg">RESUME</button>
+        <button id="btn-controls-pause" class="btn btn-secondary">CONTROLS</button>
+        <button id="btn-settings-pause" class="btn btn-secondary">SETTINGS</button>
+        <button id="btn-quit-title" class="btn btn-ghost">TITLE SCREEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="screen-gameover" class="screen modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <h2 class="danger">YOU DIED</h2>
+      <p id="go-stats" class="subtitle"></p>
+      <div class="btn-stack">
+        <button id="btn-retry" class="btn btn-primary btn-lg">RETRY LEVEL</button>
+        <button id="btn-go-title" class="btn btn-secondary">TITLE SCREEN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY -->
+  <div id="screen-victory" class="screen modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <h2 class="gold">DEADZONE CLEARED!</h2>
+      <p id="vic-stats" class="subtitle"></p>
+      <button id="btn-vic-title" class="btn btn-primary btn-lg">RETURN TO TITLE</button>
+    </div>
+  </div>
+
+</body>
+</html>
